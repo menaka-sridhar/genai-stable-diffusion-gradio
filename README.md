@@ -10,109 +10,141 @@ To develop an AI-based image generation application that converts text descripti
 ### DESIGN STEPS:
 
 #### STEP 1:Import Libraries and Load API Key
-
+```
 1.Import the required Python libraries such as Gradio, Requests, PIL, and Base64.
 2.Load the Hugging Face API key securely using a .env file.
 3.Configure the Stable Diffusion API endpoint.
-
+```
 #### STEP 2:Implement Image Generation
-
+```
 1.Create a function to accept text prompts from the user.
 2.Send the prompt to the Stable Diffusion model using the API.
 3.Receive the generated image and convert it into PIL image format.
-
+```
 #### STEP 3: Develop Gradio Interface
-
+```
 1.Create an interactive interface using gr.Interface().
 2.Add a textbox for entering image prompts.
 3.Display the generated image in the output section.
 4.Launch the application for user interaction.
-
+```
 ### PROGRAM:
 ```
-import os
+# STEP 2: Import libraries
+import torch
 import gradio as gr
-import requests
-import io
+
+from diffusers import StableDiffusionPipeline
 from PIL import Image
-from dotenv import load_dotenv
+from IPython.display import display
 
 print("All libraries imported successfully!")
 print("Gradio Version:", gr.__version__)
+print("Torch Version:", torch.__version__)
 
-# Load Hugging Face API key
-load_dotenv()
-HF_API_KEY = os.getenv("HF_API_KEY")
 
-if not HF_API_KEY:
-    raise ValueError("API key not found. Check your .env file.")
+# STEP 3: Configure Stable Diffusion model
 
-print("Hugging Face API key loaded successfully!")
+model_id = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 
-# Configure API endpoint
-API_URL = os.environ.get("HF_API_TTI_BASE")
+device = "cuda" if torch.cuda.is_available() else "cpu"
 
-if not API_URL:
-    raise ValueError("HF_API_TTI_BASE endpoint is not configured.")
+dtype = torch.float16 if device == "cuda" else torch.float32
 
-headers = {
-    "Authorization": "Bearer " + HF_API_KEY,
-    "Content-Type": "application/json"
-}
+print("Device:", device)
+print("Model configuration completed!")
 
-print("Stable Diffusion API configured successfully!")
 
-# Image generation function
+# STEP 4: Load the model
+
+pipe = StableDiffusionPipeline.from_pretrained(
+    model_id,
+    torch_dtype=dtype
+)
+
+pipe = pipe.to(device)
+
+print("Stable Diffusion model loaded successfully!")
+
+
+# STEP 5: Create image generation function
+
 def generate_image(prompt):
 
-    response = requests.post(
-        API_URL,
-        headers=headers,
-        json={"inputs": prompt},
-        timeout=180
-    )
+    if not prompt.strip():
+        raise gr.Error("Please enter an image prompt!")
 
-    response.raise_for_status()
+    try:
 
-    # Convert response into image
-    image = Image.open(io.BytesIO(response.content))
-    return image
+        result = pipe(
+            prompt,
+            num_inference_steps=25,
+            guidance_scale=7.5
+        )
+
+        image = result.images[0]
+
+        return image
+
+    except Exception as e:
+
+        raise gr.Error("Image generation error: " + str(e))
+
 
 print("Image generation function created successfully!")
 
-# Test image generation
+
+# STEP 6: Test image generation
+
 prompt = "A beautiful pink butterfly in 3D, with sparkling wings in a magical garden"
 
 result = generate_image(prompt)
+
 display(result)
 
-# Create Gradio interface
+
+# STEP 7: Create Gradio interface
+
 demo = gr.Interface(
+
     fn=generate_image,
+
     inputs=gr.Textbox(
         label="Enter your prompt",
-        placeholder="Describe the image you want to generate"
+        placeholder="Describe the image you want to generate",
+        lines=3
     ),
-    outputs=gr.Image(label="Generated Image"),
+
+    outputs=gr.Image(
+        type="pil",
+        label="Generated Image"
+    ),
+
     title="AI Image Generation using Stable Diffusion",
+
     description="Generate AI images using text prompts.",
+
     examples=[
         "A beautiful pink butterfly in 3D",
         "A dog playing in a green park",
         "A futuristic city at night",
         "A beautiful sunset over mountains"
     ],
+
     allow_flagging="never"
 )
 
 print("Gradio interface created successfully!")
 
-# Launch application
-demo.launch(share=True)
-```
 
+# STEP 8: Launch application
+
+demo.launch(share=True)
+
+```
 ### OUTPUT:
-<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/470ed0cf-6a96-45e8-a4f5-9bc948d3b7ba" />
+<img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/39e250de-ed51-4a6c-a6e7-08da1677e214" />
+
 <img width="1920" height="1200" alt="image" src="https://github.com/user-attachments/assets/e74db495-0d4b-4d27-a93e-c34aece72860" />
 
 ### RESULT:
